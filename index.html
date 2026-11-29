@@ -49,6 +49,7 @@ input:focus,textarea:focus{outline:2px solid var(--red);outline-offset:1px;borde
 .card-p input[type=checkbox]{position:absolute;top:10px;inset-inline-start:10px;width:22px;height:22px;accent-color:var(--red);margin:0}
 .card-p .nm{font-weight:600;font-size:.9rem;line-height:1.4}
 .card-p .sz{color:var(--muted);font-size:.78rem}
+.card-p .qerr{font-size:.78rem}
 .card-p .q{display:none;font:inherit;font-size:.85rem;padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:100%;background:var(--bg);color:var(--fg)}
 .card-p.on{border-color:var(--red);background:var(--chip)}
 .card-p.on .q{display:block;background:var(--white)}
@@ -85,7 +86,7 @@ footer b{font-variant-numeric:tabular-nums;user-select:all;direction:ltr;display
       <input type="text" id="name" autocomplete="name">
       <span class="err" id="e-name"></span></label>
     <label class="f">رقم الهاتف <span class="req">*</span>
-      <input type="tel" id="phone" inputmode="tel" placeholder="09XXXXXXXX" dir="ltr" style="text-align:right">
+      <input type="tel" id="phone" inputmode="tel" placeholder="0912345678" dir="ltr" style="text-align:right">
       <span class="err" id="e-phone"></span></label>
     <label class="f">اسم المحل أو النشاط التجاري <span class="hint">(اختياري)</span>
       <input type="text" id="shop"></label>
@@ -116,7 +117,6 @@ footer b{font-variant-numeric:tabular-nums;user-select:all;direction:ltr;display
 
   <fieldset>
     <legend><span class="n">4</span>المنتجات والكميات <span class="req">*</span></legend>
-    <p class="hint" style="margin:0">اضغط على المنتج لاختياره، ثم اكتب الكمية المتوقعة.</p>
     <div id="catalog"></div>
     <span class="err" id="e-prod"></span>
   </fieldset>
@@ -167,7 +167,7 @@ CATALOG.forEach(([title,items])=>{
   const g=document.createElement('div'); g.className='grid';
   items.forEach(([id,name,size,img])=>{
     const l=document.createElement('label'); l.className='card-p';
-    l.innerHTML='<input type="checkbox" id="p-'+id+'"><img alt="" loading="lazy"><span class="nm"></span>'+(size?'<span class="sz"></span>':'')+'<input class="q" type="text" id="q-'+id+'" placeholder="الكمية المتوقعة">';
+    l.innerHTML='<input type="checkbox" id="p-'+id+'"><img alt="" loading="lazy"><span class="nm"></span>'+(size?'<span class="sz"></span>':'')+'<input class="q" type="text" id="q-'+id+'" placeholder="الكمية">';
     l.querySelector('img').src=img; l.querySelector('img').alt=name;
     l.querySelector('.nm').textContent=name; if(size) l.querySelector('.sz').textContent=size;
     const cb=l.querySelector('input[type=checkbox]'); cb.dataset.name=name+(size?' ('+size+')':'');
@@ -193,6 +193,13 @@ $('f').addEventListener('submit',e=>{
   setErr('e-areas',areas?"":"يرجى كتابة الأسواق أو المناطق."); ok&=!!areas;
   setErr('e-type',type?"":"يرجى اختيار نوع نشاط واحد على الأقل."); ok&=!!type;
   setErr('e-prod',prods.length?"":"يرجى اختيار منتج واحد على الأقل."); ok&=!!prods.length;
+  let qMiss=false;
+  document.querySelectorAll('#catalog input[type=checkbox]').forEach(cb=>{
+    const q=$(cb.id.replace('p-','q-')); const card=cb.closest('.card-p'); let m=card.querySelector('.qerr');
+    if(!m){m=document.createElement('span');m.className='err qerr';card.appendChild(m);}
+    const bad=cb.checked&&!q.value.trim(); m.textContent=bad?"يرجى كتابة الكمية":""; if(bad)qMiss=true;
+  });
+  if(qMiss) ok=false;
   if(!ok){const first=document.querySelector('.err:not(:empty)');first&&first.scrollIntoView({behavior:'smooth',block:'center'});return;}
   const msg=["طلب تسجيل في التسويق والتوزيع - شركة سيدرا",
     "الاسم: "+name,"الهاتف: "+phone, shop?"المحل / النشاط: "+shop:null,
